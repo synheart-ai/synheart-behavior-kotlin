@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+Minor bump, not a patch: the motion classifier and its public
+`MotionFeatureExtractor` are gone.
+
 ### Removed
 - **The on-device motion classifier**, its bundled model and the
   `onnxruntime-android` dependency, as the Flutter and Swift SDKs already did.
