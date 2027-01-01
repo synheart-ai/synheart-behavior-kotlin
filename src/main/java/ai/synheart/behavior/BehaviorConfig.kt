@@ -11,8 +11,9 @@ data class BehaviorConfig(
         val enableAttentionSignals: Boolean = true,
 
         /**
-         * Enable motion-lite signals (device orientation, shake patterns, micro-movement). Note:
-         * This is optional and may have higher battery impact.
+         * Enable motion-lite signals (device orientation, shake patterns, micro-movement). Not
+         * implemented: on its own it collects nothing and starts no sensor. For raw accelerometer
+         * samples, use [emitRawMotionSamples].
          */
         val enableMotionLite: Boolean = false,
 
@@ -42,7 +43,14 @@ data class BehaviorConfig(
         val behaviorVersion: String = "1.0.0",
 
         /** Whether behavior tracking consent is granted. */
-        val consentBehavior: Boolean = true
+        val consentBehavior: Boolean = true,
+
+        /**
+         * Emit raw 50 Hz accelerometer samples in 1 s batches through
+         * [SynheartBehavior.setRawMotionSampleHandler], for a consumer that runs its own motion
+         * classification. Off by default; higher battery impact.
+         */
+        val emitRawMotionSamples: Boolean = false
 ) {
     init {
         require(eventBatchSize > 0) { "eventBatchSize must be positive, got: $eventBatchSize" }
@@ -62,7 +70,8 @@ data class BehaviorConfig(
                 "userId" to (userId ?: ""),
                 "deviceId" to (deviceId ?: ""),
                 "behaviorVersion" to behaviorVersion,
-                "consentBehavior" to consentBehavior
+                "consentBehavior" to consentBehavior,
+                "emitRawMotionSamples" to emitRawMotionSamples
         )
     }
 }

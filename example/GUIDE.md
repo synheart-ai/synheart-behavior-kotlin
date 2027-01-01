@@ -42,8 +42,8 @@ so you can build and install it directly from the repo root.
 ### Option 1: Run from Android Studio
 
 1. Open the `synheart-behavior-kotlin/` folder as a Gradle project.
-2. Wait for the initial sync to finish (it downloads the SDK module and ONNX
-   Runtime dependency).
+2. Wait for the initial sync to finish (it downloads the SDK
+   module's dependencies).
 3. From the run-config dropdown select **example**.
 4. Press **Run** (or `Shift + F10`).
 
@@ -444,9 +444,9 @@ Focus Hint:           0.821
 Deep Focus Blocks:    1
 ```
 
-If `enableMotionLite = true` (the example default) and motion data was
-collected during the session, the **Motion State** card will also be visible
-with `majorState`, `confidence`, `mlModel`, and the per-window state array.
+The example turns on `emitRawMotionSamples`, so the **Raw Motion** card shows how
+many accelerometer samples arrived since launch (about 50 a second while a
+session runs) and the last one.
 
 The typing-session summary card surfaces typing speed, cadence stability,
 gap ratio, deep-typing blocks, clipboard activity rate, and correction rate
@@ -538,8 +538,8 @@ enabled, how many events your handler emits per second) and the device.
 - No lag in UI interactions while the SDK is collecting.
 - CPU and memory deltas stay within whatever budget your host app has
   allocated for telemetry.
-- No spikes when `enableMotionLite = true` — motion inference runs on a
-  short ONNX model batched at 50 Hz.
+- No spikes when `emitRawMotionSamples = true` — samples are only forwarded,
+  once a second.
 
 ---
 
@@ -585,10 +585,8 @@ behavior.attachToView(mainScrollView)
 ./gradlew :example:assembleDebug
 ```
 
-If ONNX Runtime fails to resolve, double-check that `mavenCentral()` is in
-your repositories and that you have network access for the first build —
-the dependency is pulled transitively via `:` (the SDK module), which the
-example consumes via `implementation project(':')`.
+If a dependency fails to resolve, double-check that `mavenCentral()` is in
+your repositories and that you have network access for the first build.
 
 ### Problem: Notification or Call Events Not Firing
 
@@ -736,7 +734,7 @@ class MyApplication : Application() {
         val config = BehaviorConfig(
             enableInputSignals = true,
             enableAttentionSignals = true,
-            enableMotionLite = false,
+            emitRawMotionSamples = false,
         )
 
         behavior = SynheartBehavior.create(this, config)

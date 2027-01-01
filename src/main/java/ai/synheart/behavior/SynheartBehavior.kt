@@ -41,8 +41,7 @@ private constructor(private val context: Context, private var config: BehaviorCo
     private var gestureCollector: GestureCollector? = null
     private var motionCollector: MotionSignalCollector? = null
 
-    // Motion state inference
-    private val motionStateInference = MotionStateInference(context)
+    private var rawMotionHandler: ((List<MotionSample>) -> Unit)? = null
 
     // Window features (commented out - not needed for real-time event tracking)
     // private val windowAggregator = WindowAggregator()
@@ -102,21 +101,6 @@ private constructor(private val context: Context, private var config: BehaviorCo
                     SynheartNotificationListenerService.setBehavior(this)
                 }
 
-                // Load motion state inference model if motion is enabled
-                if (config.enableMotionLite) {
-                    scope.launch {
-                        try {
-                            motionStateInference.loadModel()
-                        } catch (e: Exception) {
-                            android.util.Log.w(
-                                    "SynheartBehavior",
-                                    "Failed to load motion state inference model: ${e.message}"
-                            )
-                            // Continue initialization even if model loading fails
-                        }
-                    }
-                }
-
                 // Register lifecycle observer for auto-ending sessions after 1 minute in background
                 ProcessLifecycleOwner.get().lifecycle.addObserver(lifecycleObserver)
 
@@ -126,6 +110,18 @@ private constructor(private val context: Context, private var config: BehaviorCo
     /** Set event handler callback for receiving behavioral events. */
     fun setEventHandler(handler: (BehaviorEvent) -> Unit) =
             lock.write { this.eventHandler = handler }
+
+    /**
+     * Receive raw 50 Hz accelerometer samples in 1 s batches while a session runs and
+     * [BehaviorConfig.emitRawMotionSamples] is on: m/s² with gravity included, stamped with the
+     * sensor's own time. Called on the main thread. The last batch arrives just after the session
+     * ends. Pass `null` to stop receiving; without a handler the sensor stays off.
+     */
+    fun setRawMotionSampleHandler(handler: ((List<MotionSample>) -> Unit)?) =
+            lock.write {
+                rawMotionHandler = handler
+                motionCollector?.setHandler(handler)
+            }
 
     /**
      * Flow of behavioral events emitted by the SDK. Subscribe to this flow to receive real-time
@@ -246,12 +242,12 @@ private constructor(private val context: Context, private var config: BehaviorCo
                                     }
                 }
 
-                // Create and start motion collector if enabled
-                if (config.enableMotionLite) {
-                    motionCollector = MotionSignalCollector(context, config)
-                    val startTimestamp = System.currentTimeMillis()
-                    motionCollector?.startSession(startTimestamp)
-                }
+                // Samples only when raw motion is on and a handler is set
+                motionCollector =
+                        MotionSignalCollector(context, config).apply {
+                            setHandler(rawMotionHandler)
+                            startSession()
+                        }
 
                 // Bind collectors to any previously attached views
                 bindCollectorsToViews()
@@ -288,15 +284,7 @@ private constructor(private val context: Context, private var config: BehaviorCo
                 attentionCollector?.stop()
                 gestureCollector?.stop()
 
-                // Stop motion collector and get motion data
-                val motionData =
-                        motionCollector?.stopSession()
-                                ?: emptyList<MotionSignalCollector.MotionDataPoint>()
-
-                android.util.Log.d(
-                        "SynheartBehavior",
-                        "Motion data collected: ${motionData.size} windows, enableMotionLite=${config.enableMotionLite}"
-                )
+                motionCollector?.stopSession()
 
                 // Stop window feature streaming (commented out)
                 // stopWindowFeatureStreaming()
@@ -315,90 +303,13 @@ private constructor(private val context: Context, private var config: BehaviorCo
                 val attentionSummary = attentionCollector?.getSessionSummary() ?: emptyMap()
                 val gestureSummary = gestureCollector?.getSessionSummary() ?: emptyMap()
 
-                // Convert motion data to SDK MotionDataPoint format
-                val motionDataForSummary: List<MotionDataPoint>? =
-                        if (config.enableMotionLite && motionData.isNotEmpty()) {
-                            val converted =
-                                    motionData.map { dataPoint ->
-                                        MotionDataPoint(
-                                                timestamp = dataPoint.timestamp,
-                                                features = dataPoint.features
-                                        )
-                                    }
-                            android.util.Log.d(
-                                    "SynheartBehavior",
-                                    "Converted ${converted.size} motion data points for summary"
-                            )
-                            converted
-                        } else {
-                            android.util.Log.d(
-                                    "SynheartBehavior",
-                                    "Motion data not included: enableMotionLite=${config.enableMotionLite}, motionData.size=${motionData.size}"
-                            )
-                            null
-                        }
-
-                // Get summary (motion state will be added if motion data is available)
-                var summary =
-                        tracker.getSessionSummary(
-                                inputSummary,
-                                attentionSummary,
-                                gestureSummary,
-                                motionDataForSummary
-                        )
+                val summary =
+                        tracker.getSessionSummary(inputSummary, attentionSummary, gestureSummary)
 
                 // Update lastAppUseTime to session end time for next session's spacing calculation
                 // Session spacing = time between end_session and start_session
                 val sessionEndTime = System.currentTimeMillis()
                 lastAppUseTime = sessionEndTime
-
-                // Run motion state inference if motion data is available (using runBlocking for
-                // synchronous call)
-                if (motionDataForSummary != null &&
-                                motionDataForSummary.isNotEmpty() &&
-                                config.enableMotionLite
-                ) {
-                    if (!motionStateInference.getIsLoaded()) {
-                        try {
-                            runBlocking { motionStateInference.loadModel() }
-                        } catch (e: Exception) {
-                            android.util.Log.e(
-                                    "SynheartBehavior",
-                                    "Failed to load motion state model: ${e.message}"
-                            )
-                        }
-                    }
-
-                    if (motionStateInference.getIsLoaded()) {
-                        try {
-                            android.util.Log.d(
-                                    "SynheartBehavior",
-                                    "Running motion state inference on ${motionDataForSummary.size} data points"
-                            )
-                            val motionState = runBlocking {
-                                motionStateInference.inferMotionState(motionDataForSummary)
-                            }
-                            android.util.Log.d(
-                                    "SynheartBehavior",
-                                    "Motion state inference completed: majorState=${motionState.majorState}, confidence=${motionState.confidence}, stateCount=${motionState.state.size}"
-                            )
-                            // Update summary with motion state
-                            summary = summary.copy(motionState = motionState)
-                        } catch (e: Exception) {
-                            android.util.Log.e(
-                                    "SynheartBehavior",
-                                    "Failed to run motion state inference: ${e.message}",
-                                    e
-                            )
-                            // Continue without motion state if inference fails
-                        }
-                    } else {
-                        android.util.Log.w(
-                                "SynheartBehavior",
-                                "Motion state inference model not loaded"
-                        )
-                    }
-                }
 
                 // Store ended session in map (don't remove - allows raw event access after
                 // access it)
@@ -500,8 +411,7 @@ private constructor(private val context: Context, private var config: BehaviorCo
                 // stopWindowFeatureStreaming()
                 // windowAggregator.clear()
 
-                // Dispose motion state inference
-                motionStateInference.dispose()
+                rawMotionHandler = null
 
                 scope.cancel()
             }

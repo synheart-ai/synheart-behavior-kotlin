@@ -24,7 +24,10 @@ class BehaviorSession(
         }
 }
 
-/** Motion state information. Matches Flutter SDK MotionState structure. */
+/**
+ * Motion state information. This SDK does not classify motion, so it never fills this in; a
+ * consumer of the raw samples may.
+ */
 data class MotionState(
         /** Array of states for each window, e.g., ["laying", "moving", "sitting", "standing"] */
         val state: List<String>,
@@ -63,7 +66,7 @@ data class MotionState(
         }
 }
 
-/** Raw motion data point (accelerometer and gyroscope arrays per timestamp). */
+/** Motion features per window. No longer produced by this SDK; see [MotionState]. */
 data class MotionDataPoint(
         /** ISO 8601 timestamp for this data point (5-second window) */
         val timestamp: String,
@@ -389,7 +392,7 @@ data class BehaviorSessionSummary(
         /** Session spacing in milliseconds (time since last app use). */
         val sessionSpacing: Int,
 
-        /** Motion state information. */
+        /** Always null from this SDK, which does not classify motion. */
         val motionState: MotionState? = null,
 
         /** Device context information. */

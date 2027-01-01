@@ -123,9 +123,9 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Motion Data Debug Card (conditional) -->
+        <!-- Raw Motion Card (conditional) -->
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/motionDataDebugCard"
+            android:id="@+id/rawMotionCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
@@ -143,103 +143,22 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Motion Data Debug"
+                    android:text="Raw Motion"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="#E65100"
                     android:layout_marginBottom="8dp" />
 
-                <LinearLayout android:id="@+id/motionDataAvailableRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="4dp">
-                    <TextView android:id="@+id/motionDataAvailableLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" />
-                    <TextView android:id="@+id/motionDataAvailableValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" />
+                <LinearLayout android:id="@+id/rawMotionCountRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="4dp">
+                    <TextView android:id="@+id/rawMotionCountLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" />
+                    <TextView android:id="@+id/rawMotionCountValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" />
                 </LinearLayout>
 
-                <LinearLayout android:id="@+id/motionDataCountRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="4dp">
-                    <TextView android:id="@+id/motionDataCountLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" />
-                    <TextView android:id="@+id/motionDataCountValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" />
+                <LinearLayout android:id="@+id/rawMotionLastRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="4dp">
+                    <TextView android:id="@+id/rawMotionLastLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" />
+                    <TextView android:id="@+id/rawMotionLastValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" />
                 </LinearLayout>
 
-                <LinearLayout android:id="@+id/motionStateAvailableRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <TextView android:id="@+id/motionStateAvailableLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" />
-                    <TextView android:id="@+id/motionStateAvailableValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Motion State Card (conditional) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/motionStateCard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:visibility="gone"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="2dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Motion State"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="12dp" />
-
-                <LinearLayout android:id="@+id/motionMajorStateRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="4dp">
-                    <TextView android:id="@+id/motionMajorStateLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" />
-                    <TextView android:id="@+id/motionMajorStateValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/motionMajorStatePctRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="4dp">
-                    <TextView android:id="@+id/motionMajorStatePctLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" />
-                    <TextView android:id="@+id/motionMajorStatePctValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/motionModelRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="4dp">
-                    <TextView android:id="@+id/motionModelLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" />
-                    <TextView android:id="@+id/motionModelValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout android:id="@+id/motionConfidenceRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="12dp">
-                    <TextView android:id="@+id/motionConfidenceLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textStyle="bold" />
-                    <TextView android:id="@+id/motionConfidenceValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="#E0E0E0"
-                    android:layout_marginBottom="8dp" />
-
-                <TextView
-                    android:id="@+id/motionStateArrayLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="State Array"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="8dp" />
-
-                <TextView
-                    android:id="@+id/motionStateArrayValue"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:textSize="12sp"
-                    android:background="#F5F5F5"
-                    android:padding="8dp"
-                    android:layout_marginBottom="8dp" />
-
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/motionStateChipGroup"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

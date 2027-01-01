@@ -149,7 +149,7 @@ example/
 val config = BehaviorConfig(
     enableInputSignals = true,
     enableAttentionSignals = true,
-    enableMotionLite = false
+    emitRawMotionSamples = false
 )
 
 behavior = SynheartBehavior.create(this, config)
