@@ -3,6 +3,7 @@ package ai.synheart.behavior.example
 import ai.synheart.behavior.BehaviorConfig
 import ai.synheart.behavior.BehaviorEvent
 import ai.synheart.behavior.BehaviorSessionSummary
+import ai.synheart.behavior.MotionSample
 import ai.synheart.behavior.SynheartBehavior
 import android.app.Activity
 import android.app.Application
@@ -18,6 +19,12 @@ class ExampleApplication : Application() {
     var lastSessionSummary: BehaviorSessionSummary? = null
     var lastSessionEvents: MutableList<BehaviorEvent> = mutableListOf()
 
+    // Raw motion since the app started; delivered on the main thread
+    var motionSampleCount = 0
+        private set
+    var lastMotionSample: MotionSample? = null
+        private set
+
     // Track recent notification removals to detect opens (package -> removal time)
     val recentNotificationRemovals = ConcurrentHashMap<String, Long>()
 
@@ -31,11 +38,18 @@ class ExampleApplication : Application() {
                 BehaviorConfig(
                         enableInputSignals = true,
                         enableAttentionSignals = true,
-                        enableMotionLite = true // Enable motion data collection
+                        emitRawMotionSamples = true // Raw 50 Hz accelerometer batches
                 )
 
         behavior = SynheartBehavior.create(this, config)
         behavior.initialize()
+
+        // The SDK collects motion, it does not classify it. A real app feeds these
+        // batches to its own consumer; here they are only counted.
+        behavior.setRawMotionSampleHandler { batch ->
+            motionSampleCount += batch.size
+            lastMotionSample = batch.last()
+        }
 
         // Register lifecycle callbacks to track app switches for notification open detection
         registerActivityLifecycleCallbacks(

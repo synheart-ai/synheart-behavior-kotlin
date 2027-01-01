@@ -159,75 +159,18 @@ class SessionResultsActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.totalEventsLabel)?.text = "Total Events"
         findViewById<TextView>(R.id.totalEventsValue)?.text = events.size.toString()
 
-        // Motion Data Debug Card
-        val motionDataAvailable = summary.motionData != null && summary.motionData!!.isNotEmpty()
-        val motionStateAvailable = summary.motionState != null
-
-        if (motionDataAvailable || motionStateAvailable) {
-            findViewById<MaterialCardView>(R.id.motionDataDebugCard)?.visibility = View.VISIBLE
-            findViewById<TextView>(R.id.motionDataAvailableLabel)?.text = "Motion Data Available"
-            findViewById<TextView>(R.id.motionDataAvailableValue)?.text =
-                    if (motionDataAvailable) "Yes" else "No"
-            findViewById<TextView>(R.id.motionDataCountLabel)?.text = "Motion Data Count"
-            findViewById<TextView>(R.id.motionDataCountValue)?.text =
-                    "${summary.motionData?.size ?: 0} windows"
-            findViewById<TextView>(R.id.motionStateAvailableLabel)?.text = "Motion State Available"
-            findViewById<TextView>(R.id.motionStateAvailableValue)?.text =
-                    if (motionStateAvailable) "Yes" else "No"
-        } else {
-            findViewById<MaterialCardView>(R.id.motionDataDebugCard)?.visibility = View.GONE
-        }
-
-        // Motion State (if available)
-        summary.motionState?.let { motionState ->
-            findViewById<MaterialCardView>(R.id.motionStateCard)?.visibility = View.VISIBLE
-
-            // Major State
-            findViewById<TextView>(R.id.motionMajorStateLabel)?.text = "Major State"
-            findViewById<TextView>(R.id.motionMajorStateValue)?.text = motionState.majorState
-
-            // Major State %
-            findViewById<TextView>(R.id.motionMajorStatePctLabel)?.text = "Major State %"
-            findViewById<TextView>(R.id.motionMajorStatePctValue)?.text =
-                    String.format("%.1f%%", motionState.majorStatePct * 100.0)
-
-            // ML Model
-            findViewById<TextView>(R.id.motionModelLabel)?.text = "ML Model"
-            findViewById<TextView>(R.id.motionModelValue)?.text = motionState.mlModel
-
-            // Confidence
-            findViewById<TextView>(R.id.motionConfidenceLabel)?.text = "Confidence"
-            findViewById<TextView>(R.id.motionConfidenceValue)?.text =
-                    String.format("%.2f", motionState.confidence)
-
-            // State Array
-            findViewById<TextView>(R.id.motionStateArrayLabel)?.text =
-                    "State Array (${motionState.state.size} windows):"
-
-            // Display as JSON-like array
-            val stateArrayJson = "[${motionState.state.joinToString(", ") { "\"$it\"" }}]"
-            findViewById<TextView>(R.id.motionStateArrayValue)?.text = stateArrayJson
-
-            // Display as chips
-            val chipGroup =
-                    findViewById<com.google.android.material.chip.ChipGroup>(
-                            R.id.motionStateChipGroup
-                    )
-            chipGroup?.removeAllViews()
-            motionState.state.forEachIndexed { index, state ->
-                val chip =
-                        com.google.android.material.chip.Chip(this).apply {
-                            text = "${index + 1}: $state"
-                            textSize = 11f
-                            setPadding(8, 4, 8, 4)
-                            chipMinHeight = 32f
-                        }
-                chipGroup?.addView(chip)
-            }
-        }
-                ?: run {
-                    findViewById<MaterialCardView>(R.id.motionStateCard)?.visibility = View.GONE
+        // Raw motion: batches the SDK forwarded, not part of the summary
+        val app = application as ExampleApplication
+        findViewById<MaterialCardView>(R.id.rawMotionCard)?.visibility =
+                if (app.motionSampleCount > 0) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.rawMotionCountLabel)?.text = "Samples Since Launch"
+        findViewById<TextView>(R.id.rawMotionCountValue)?.text = app.motionSampleCount.toString()
+        findViewById<TextView>(R.id.rawMotionLastLabel)?.text = "Last Sample (m/s²)"
+        findViewById<TextView>(R.id.rawMotionLastValue)?.text =
+                app.lastMotionSample?.let {
+                    String.format("%.2f, %.2f, %.2f", it.ax, it.ay, it.az)
                 }
+                        ?: "None"
 
         // Device Context
         findViewById<TextView>(R.id.screenBrightnessLabel)?.text = "Avg Screen Brightness"
@@ -883,18 +826,6 @@ class SessionResultsActivity : AppCompatActivity() {
             sb.append("\n")
         }
 
-        // Motion State
-        (metrics["motion_state"] as? Map<*, *>)?.let { motionState ->
-            sb.append("MOTION STATE\n")
-            sb.append("────────────\n")
-            (motionState["major_state"] as? String)?.let { sb.append("State: $it\n") }
-            (motionState["confidence"] as? Number)?.let {
-                sb.append("Confidence: ${String.format("%.2f%%", it.toDouble() * 100)}\n")
-            }
-            (motionState["ml_model"] as? String)?.let { sb.append("ML Model: $it\n") }
-            sb.append("\n")
-        }
-
         // Typing Session Summary
         (metrics["typing_session_summary"] as? Map<*, *>)?.let { typingSummary ->
             sb.append("TYPING SUMMARY\n")
@@ -918,21 +849,6 @@ class SessionResultsActivity : AppCompatActivity() {
 
     private fun formatMetricsMap(metrics: Map<String, Any?>): String {
         val sb = StringBuilder()
-
-        // Motion State
-        (metrics["motion_state"] as? Map<*, *>)?.let { motionState ->
-            sb.append("    \"motion_state\": {\n")
-            (motionState["major_state"] as? String)?.let {
-                sb.append("        \"state\": \"$it\",\n")
-            }
-            (motionState["ml_model"] as? String)?.let {
-                sb.append("        \"ml_model\": \"$it\",\n")
-            }
-            (motionState["confidence"] as? Number)?.let {
-                sb.append("        \"confidence\": $it\n")
-            }
-            sb.append("    },\n")
-        }
 
         // Device Context
         (metrics["device_context"] as? Map<*, *>)?.let { deviceContext ->

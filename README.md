@@ -18,7 +18,7 @@ A privacy-preserving mobile SDK that collects digital behavioral signals from sm
 - **Real-Time Streaming**: Event streams for scroll, tap, swipe, notification, call, and typing interactions
 - **Session Tracking**: Built-in session management with comprehensive summaries
 - **On-Demand Metrics**: Calculate behavioral metrics for custom time ranges within sessions
-- **Motion State Prediction**: Activity recognition (LAYING, MOVING, SITTING, STANDING) using ML model inference
+- **Raw motion forwarding (optional)**: 50 Hz accelerometer batches for a consumer that runs its own motion classification. The SDK collects; it does not classify.
 - **Kotlin-First**: Modern Kotlin API with coroutines and Flow support
 - **Zero Permissions**: No special permissions required for basic functionality
 - **Platform Support**: Android API 21+ (Android 5.0+)
@@ -31,7 +31,7 @@ Add to your `build.gradle`:
 
 ```gradle
 dependencies {
-    implementation 'ai.synheart:synheart-behavior:0.6.0'
+    implementation 'ai.synheart:synheart-behavior:0.7.0'
 }
 ```
 
@@ -41,7 +41,7 @@ dependencies {
 <dependency>
     <groupId>ai.synheart</groupId>
     <artifactId>synheart-behavior</artifactId>
-    <version>0.6.0</version>
+    <version>0.7.0</version>
 </dependency>
 ```
 
@@ -49,8 +49,7 @@ dependencies {
 
 This SDK is **self-contained** and does **not** require bundling any native `.so` libraries.
 
-- Motion inference uses ONNX Runtime via the `onnxruntime-android` Gradle dependency.
-- No other native binaries are bundled or vendored.
+It ships no machine-learning model and no ONNX Runtime.
 
 ## Quick Start
 
@@ -72,7 +71,7 @@ class MyApplication : Application() {
         val config = BehaviorConfig(
             enableInputSignals = true,
             enableAttentionSignals = true,
-            enableMotionLite = false
+            emitRawMotionSamples = false
         )
 
         behavior = SynheartBehavior.create(this, config)
@@ -275,7 +274,7 @@ val config = BehaviorConfig(
     // Enable/disable signal types
     enableInputSignals = true,        // Scroll, tap, swipe gestures
     enableAttentionSignals = true,    // App switching, idle gaps, session stability
-    enableMotionLite = false,         // Device motion + ML inference (optional, may impact battery)
+    emitRawMotionSamples = false,     // Raw 50 Hz accelerometer batches (optional, may impact battery)
 
     // Session configuration
     sessionIdPrefix = "MYAPP",        // Custom session ID prefix (default: "SESS")
@@ -304,7 +303,7 @@ You can update the configuration after initialization:
 behavior.updateConfig(BehaviorConfig(
     enableInputSignals = true,
     enableAttentionSignals = true,
-    enableMotionLite = false,  // Disabled
+    emitRawMotionSamples = false,  // Disabled
 ))
 ```
 
@@ -359,37 +358,29 @@ summary.typingSessionSummary?.let { typing ->
     android.util.Log.d("Behavior", "Clipboard Activity Rate: ${typing.clipboardActivityRate}")
     android.util.Log.d("Behavior", "Correction Rate: ${typing.correctionRate}")
 }
-
-// Motion state (if motion tracking enabled)
-summary.motionState?.let { motion ->
-    android.util.Log.d("Behavior", "Motion State: ${motion.majorState}")
-    android.util.Log.d("Behavior", "Confidence: ${motion.confidence}")
-}
 ```
 
-### Motion State Inference
+### Raw Motion Samples
 
-When `enableMotionLite` is enabled, the SDK uses machine learning to predict user activity states from motion sensor data. The model classifies activity into four states: **LAYING**, **MOVING**, **SITTING**, and **STANDING**.
-
-Motion state inference is automatically performed when ending a session (if motion data is available).
+The SDK forwards raw accelerometer samples and leaves classification to the
+consumer. Turn it on in the config and set a handler:
 
 ```kotlin
-// Motion state is included in session summaries
-val summary = behavior.endSession(session.sessionId)
-summary.motionState?.let { motion ->
-    android.util.Log.d("Behavior", "Predicted State: ${motion.majorState}")
-    android.util.Log.d("Behavior", "State Distribution: ${motion.state}")
-    android.util.Log.d("Behavior", "Major State Percentage: ${motion.majorStatePct * 100}%")
-    android.util.Log.d("Behavior", "Confidence: ${motion.confidence}")
-    android.util.Log.d("Behavior", "ML Model: ${motion.mlModel}")
+val behavior = SynheartBehavior.create(
+    applicationContext,
+    BehaviorConfig(emitRawMotionSamples = true)
+)
+behavior.initialize()
+
+behavior.setRawMotionSampleHandler { batch ->
+    // About 50 samples, once a second, on the main thread
+    batch.forEach { android.util.Log.d("Behavior", "${it.tsMs}: ${it.ax}, ${it.ay}, ${it.az}") }
 }
 ```
 
-**Note**: Motion state inference requires:
-
-- `enableMotionLite = true` in configuration
-- Motion data collected during the session
-- ONNX Runtime library (automatically included as a dependency)
+Values are m/s² with gravity included, stamped with the sensor's own time.
+Samples arrive only while a session runs, and the sensor stays off without a
+handler. `enableMotionLite` is not implemented and collects nothing on its own.
 
 ### Current Statistics
 
@@ -463,7 +454,7 @@ behavior.sendEvent(event)
 - ✅ **No PII collected**: Only timing-based signals, no personal information
 - ✅ **No text content**: Typing events only contain timing metrics (speed, cadence, etc.), not actual text
 - ✅ **No screen capture**: No screenshots or screen recording
-- ✅ **Motion data privacy**: Motion state inference runs locally using ONNX Runtime; no data sent to external servers
+- ✅ **Motion data privacy**: Raw motion samples go only to the handler your app sets
 - ✅ **No app content**: No access to app UI content or data
 - ✅ **Fully local processing**: All processing happens on-device
 - ✅ **No persistent storage**: Data stored only in memory
@@ -485,8 +476,8 @@ behavior.sendEvent(event)
 │  │       ▼                   ▼               ▼      │  │
 │  │  GestureCollector  AttentionSignal  MotionSignal  │  │
 │  │  (scroll, tap,     Collector        Collector     │  │
-│  │   swipe)           (app switch,     (accel/gyro,  │  │
-│  │       │             idle, notif)     ONNX ML)     │  │
+│  │   swipe)           (app switch,     (raw 50 Hz    │  │
+│  │       │             idle, notif)     accel)       │  │
 │  │       │                   │               │      │  │
 │  │       └─────────┬─────────┘───────────────┘      │  │
 │  │                 ▼                                 │  │
@@ -495,7 +486,7 @@ behavior.sendEvent(event)
 │  │                 │                                 │  │
 │  │                 ▼                                 │  │
 │  │     BehaviorSessionSummary                        │  │
-│  │     (metrics, typing summary, motion state)       │  │
+│  │     (metrics, typing summary)                     │  │
 │  └─────────────────┼────────────────────────────────┘  │
 │                    ▼                                   │
 │       Flow<BehaviorEvent> / Callback                  │
@@ -644,9 +635,9 @@ class SynheartBehavior {
 | `BehaviorEvent` | Single behavioral event with factory methods (`.scroll()`, `.tap()`, `.swipe()`, `.typing()`, etc.) |
 | `BehaviorEventType` | `SCROLL`, `TAP`, `SWIPE`, `NOTIFICATION`, `CALL`, `TYPING`, `CLIPBOARD`, `APP_SWITCH` |
 | `BehaviorSession` | Active session handle |
-| `BehaviorSessionSummary` | Aggregated session metrics (activity, behavioral, typing, motion, notification) |
+| `BehaviorSessionSummary` | Aggregated session metrics (activity, behavioral, typing, notification) |
 | `BehaviorStats` | Real-time metrics snapshot |
-| `MotionState` | ML-inferred motion state (LAYING, MOVING, SITTING, STANDING) |
+| `MotionSample` | One raw accelerometer sample, m/s² with gravity included |
 | `TypingSessionSummary` | Typing metrics (cadence, burstiness, clipboard/correction rates) |
 
 For full API docs, see the [Maven Central package page](https://central.sonatype.com/artifact/ai.synheart/synheart-behavior).

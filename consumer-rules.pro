@@ -5,7 +5,6 @@
 # ── Public facade + session
 -keep class ai.synheart.behavior.SynheartBehavior { *; }
 -keep class ai.synheart.behavior.BehaviorSession { *; }
--keep class ai.synheart.behavior.MotionFeatureExtractor { *; }
 -keep class ai.synheart.behavior.SynheartNotificationListenerService { *; }
 
 # ── Public data classes / enums (event + summary surface)
@@ -19,6 +18,7 @@
 -keep class ai.synheart.behavior.DeepFocusBlock { *; }
 -keep class ai.synheart.behavior.DeviceContext { *; }
 -keep class ai.synheart.behavior.MotionDataPoint { *; }
+-keep class ai.synheart.behavior.MotionSample { *; }
 -keep class ai.synheart.behavior.MotionState { *; }
 -keep class ai.synheart.behavior.NotificationSummary { *; }
 -keep class ai.synheart.behavior.SystemState { *; }

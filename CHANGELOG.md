@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+Minor bump, not a patch: the motion classifier and its public
+`MotionFeatureExtractor` are gone.
+
+### Removed
+- **The on-device motion classifier**, its bundled model and the
+  `onnxruntime-android` dependency, as the Flutter and Swift SDKs already did.
+  `MotionFeatureExtractor` is gone. `BehaviorSessionSummary.motionState` and
+  `motionData` stay for source compatibility but are always null. Classify
+  motion downstream, from the raw samples below.
+
+### Added
+- **`BehaviorConfig.emitRawMotionSamples` and
+  `SynheartBehavior.setRawMotionSampleHandler`.** Raw 50 Hz accelerometer
+  samples as `MotionSample`, in m/s² with gravity included, in 1 s batches on
+  the main thread while a session runs. Each sample carries the sensor's own
+  timestamp. The sensor stays off without a handler.
+
+### Changed
+- `enableMotionLite` collects nothing on its own and starts no sensor, as on
+  Swift. It used to run the accelerometer and gyroscope for the classifier.
+
 ## [0.6.0] - 2026-10-02
 
 Minor bump, not a patch: the library manifest now declares the
